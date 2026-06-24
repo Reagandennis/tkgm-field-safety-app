@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TKGM Field Safety — App Prototype</title>
+<style>
+  :root{
+    --brand-orange:#F2A03C;
+    --brand-orange-deep:#E0892A;
+    --brand-yellow:#FBC04B;
+    --ink:#16181D;
+    --ink-2:#3A3F47;
+    --muted:#7A828E;
+    --line:#E7E9ED;
+    --surface:#FFFFFF;
+    --bg-soft:#F4F5F7;
+    --sos:#E23B30;
+    --sos-deep:#B92920;
+    --checkin:#2E9E57;
+    --checkin-deep:#1F7E43;
+    --map-water:#A9C8E8;
+    --shadow:0 30px 70px rgba(20,24,33,.30);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--font);
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 600px at 18% -10%, #eef3ef 0%, transparent 55%),
+      radial-gradient(1000px 700px at 100% 0%, #fdf3e4 0%, transparent 50%),
+      linear-gradient(180deg,#fbfbfc 0%,#eef0f3 100%);
+    min-height:100vh;
+    padding:42px 24px 70px;
+    display:flex;flex-direction:column;align-items:center;
+  }
+
+  /* ---------- Site header ---------- */
+  .site-head{max-width:980px;width:100%;text-align:center;margin-bottom:30px;}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--brand-orange-deep);background:#fff;border:1px solid var(--line);
+    padding:7px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(20,24,33,.05);
+  }
+  .kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--checkin);box-shadow:0 0 0 4px rgba(46,158,87,.18);}
+  .site-head h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:16px 0 8px;}
+  .site-head p{color:var(--muted);font-size:15.5px;max-width:560px;margin:0 auto;line-height:1.55;}
+
+  /* ---------- Layout ---------- */
+  .stage{display:flex;gap:46px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-width:1080px;width:100%;}
+  .side{width:268px;flex-shrink:0;position:sticky;top:30px;}
+  @media(max-width:900px){.side{position:static;width:100%;max-width:392px;}}
+
+  .flow-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 12px 34px rgba(20,24,33,.06);}
+  .flow-card h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;font-weight:700;}
+  .nav-pill{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    background:transparent;border:1px solid transparent;border-radius:13px;padding:11px 12px;margin-bottom:4px;
+    font-family:var(--font);font-size:14.5px;font-weight:600;color:var(--ink-2);transition:.16s;
+  }
+  .nav-pill:hover{background:var(--bg-soft);}
+  .nav-pill.on{background:#fff7ee;border-color:#f6dcb6;color:var(--brand-orange-deep);}
+  .nav-pill .idx{
+    width:24px;height:24px;border-radius:7px;background:var(--bg-soft);color:var(--muted);
+    display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;transition:.16s;
+  }
+  .nav-pill.on .idx{background:var(--brand-orange);color:#fff;}
+  .nav-pill .sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:1px;}
+  .flow-hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+
+  /* ---------- Phone ---------- */
+  .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .phone{
+    position:relative;width:392px;height:812px;border-radius:58px;
+    background:linear-gradient(150deg,#2a2c31,#46494f 38%,#1d1f24 100%);
+    padding:13px;box-shadow:var(--shadow),inset 0 0 2px rgba(255,255,255,.4);
+  }
+  .phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:3px;background:#191b1f;}
+  .phone::before{height:30px;left:-3px;top:150px;box-shadow:0 46px 0 #191b1f,0 92px 0 #191b1f;}
+  .phone::after{height:64px;right:-3px;top:180px;}
+  .bezel{position:relative;width:100%;height:100%;border-radius:46px;background:#000;overflow:hidden;}
+  .screen{
+    position:absolute;inset:0;border-radius:46px;overflow:hidden;background:#fff;
+    opacity:0;visibility:hidden;transform:scale(1.012);transition:opacity .28s ease,transform .28s ease;
+    display:flex;flex-direction:column;
+  }
+  .screen.active{opacity:1;visibility:visible;transform:none;z-index:2;}
+
+  /* Dynamic island */
+  .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:33px;background:#000;border-radius:20px;z-index:40;display:flex;align-items:center;justify-content:flex-end;padding-right:11px;}
+  .island::after{content:"";width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3f55,#0a0b10);box-shadow:inset 0 0 2px #11203a;}
+
+  /* Status bar */
+  .statusbar{height:54px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;font-size:15px;font-weight:600;color:var(--ink);position:relative;z-index:30;}
+  .statusbar.light{color:#fff;}
+  .sb-left{display:flex;align-items:center;gap:6px;}
+  .sb-right{display:flex;align-items:center;gap:7px;}
+  .sb-right svg{display:block;}
+
+  /* ---------- Splash ---------- */
+  #screen-splash{background:linear-gradient(165deg,#1d1f24 0%,#2a2118 55%,#0f1013 100%);align-items:center;justify-content:center;color:#fff;}
+  .splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 40px;}
+  .splash-logo{transform:scale(1.55);margin-bottom:46px;filter:drop-shadow(0 8px 26px rgba(242,160,60,.35));}
+  .splash-inner h2{font-size:23px;font-weight:800;letter-spacing:-.01em;}
+  .splash-inner p{color:#b9bcc4;margin-top:9px;font-size:14px;letter-spacing:.03em;}
+  .splash-load{margin-top:40px;width:130px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;}
+  .splash-load i{display:block;height:100%;width:40%;border-radius:4px;background:linear-gradient(90deg,var(--brand-orange),var(--brand-yellow));animation:load 1.6s ease-in-out infinite;}
+  @keyframes load{0%{transform:translateX(-100%);}100%{transform:translateX(330%);}}
+  .splash-foot{position:absolute;bottom:46px;color:#6b6f78;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;}
+
+  /* ---------- Login ---------- */
+  #screen-login{background:#fff;}
+  .login-body{flex:1;display:flex;flex-direction:column;padding:6px 30px 30px;}
+  .login-logo{display:flex;justify-content:center;margin:14px 0 26px;}
+  .login-head{margin-bottom:22px;}
+  .login-head h2{font-size:24px;font-weight:800;letter-spacing:-.02em;}
+  .login-head p{color:var(--muted);font-size:14px;margin-top:6px;line-height:1.5;}
+  .field{margin-bottom:15px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:7px;letter-spacing:.01em;}
+  .field .input{display:flex;align-items:center;gap:10px;background:var(--bg-soft);border:1.5px solid transparent;border-radius:13px;padding:0 14px;height:52px;transition:.16s;}
+  .field .input:focus-within{border-color:var(--brand-orange);background:#fff;box-shadow:0 0 0 4px rgba(242,160,60,.12);}
+  .field .input input{border:0;background:transparent;outline:none;flex:1;font-family:var(--font);font-size:16px;font-weight:600;color:var(--ink);}
+  .field .input svg{flex-shrink:0;color:var(--muted);}
+  .login-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 22px;font-size:13px;}
+  .login-row a{color:var(--brand-orange-deep);font-weight:700;text-decoration:none;}
+  .check{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-weight:600;cursor:pointer;}
+  .check i{width:18px;height:18px;border-radius:5px;background:var(--brand-orange);display:grid;place-items:center;}
+  .btn{
+    width:100%;height:54px;border:0;border-radius:14px;font-family:var(--font);font-size:16px;font-weight:800;
+    cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;transition:.16s;letter-spacing:.01em;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--brand-orange),var(--brand-orange-deep));box-shadow:0 12px 26px rgba(224,137,42,.32);}
+  .btn-primary:active{transform:translateY(1px);}
+  .login-emerg{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:15px;border-radius:13px;background:#fdeceb;color:var(--sos-deep);font-weight:700;font-size:14px;cursor:pointer;border:1px solid #f6cfcc;}
+
+  /* ---------- Home / Map ---------- */
+  #screen-home{background:#e9ede4;}
+  .home-top{position:absolute;top:54px;left:0;right:0;z-index:25;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0;}
+  .top-logo{background:#fff;border-radius:13px;padding:6px 12px 7px;box-shadow:0 6px 18px rgba(20,24,33,.12);display:flex;align-items:center;}
+  .kebab{width:44px;height:44px;border-radius:13px;background:#fff;border:0;box-shadow:0 6px 18px rgba(20,24,33,.12);display:grid;place-items:center;cursor:pointer;}
+  .kebab span{display:block;width:5px;height:5px;border-radius:50%;background:#33373e;margin:2.5px 0;}
+
+  .map{position:absolute;inset:0;background:#cfe0bb;}
+  .map svg{width:100%;height:100%;display:block;}
+
+  .pin{position:absolute;left:50%;top:46%;transform:translate(-50%,-100%);z-index:10;}
+  .pin .acc{position:absolute;left:50%;top:100%;width:120px;height:120px;border-radius:50%;background:rgba(226,59,48,.16);transform:translate(-50%,-46px);animation:pulse 2.4s ease-out infinite;}
+  @keyframes pulse{0%{transform:translate(-50%,-46px) scale(.4);opacity:.9;}100%{transform:translate(-50%,-46px) scale(1.2);opacity:0;}}
+  .pin svg{position:relative;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3));}
+
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -12px 34px rgba(20,24,33,.14);padding:9px 18px 24px;}
+  .grab{width:38px;height:5px;border-radius:5px;background:#d7dade;margin:0 auto 12px;}
+  .track{display:flex;align-items:center;gap:11px;padding:0 2px 14px;}
+  .track .live{width:11px;height:11px;border-radius:50%;background:var(--checkin);box-shadow:0 0 0 4px rgba(46,158,87,.18);flex-shrink:0;animation:live 1.8s ease-in-out infinite;}
+  @keyframes live{50%{box-shadow:0 0 0 8px rgba(46,158,87,.05);}}
+  .track b{font-size:15.5px;font-weight:800;}
+  .track .tx2{font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .action{border:0;border-radius:18px;cursor:pointer;color:#fff;padding:18px 10px 16px;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:var(--font);transition:.14s;}
+  .action:active{transform:scale(.97);}
+  .action .ic{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;}
+  .action b{font-size:21px;font-weight:800;letter-spacing:.04em;}
+  .action small{font-size:11.5px;opacity:.92;font-weight:600;margin-top:-2px;}
+  .a-sos{background:linear-gradient(160deg,#ec4337,var(--sos-deep));box-shadow:0 14px 30px rgba(185,41,32,.34);}
+  .a-checkin{background:linear-gradient(160deg,#34a861,var(--checkin-deep));box-shadow:0 14px 30px rgba(31,126,67,.32);}
+
+  /* menu dropdown */
+  .menu{position:absolute;top:104px;right:16px;z-index:35;background:#fff;border-radius:16px;box-shadow:0 18px 44px rgba(20,24,33,.22);padding:7px;width:190px;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.96);transform-origin:top right;transition:.18s;}
+  .menu.open{opacity:1;visibility:visible;transform:none;}
+  .menu button{display:flex;align-items:center;gap:13px;width:100%;background:transparent;border:0;border-radius:11px;padding:12px 13px;font-family:var(--font);font-size:15.5px;font-weight:600;color:var(--ink);cursor:pointer;}
+  .menu button:hover{background:var(--bg-soft);}
+  .menu button svg{color:var(--ink-2);}
+  .menu-overlay{position:absolute;inset:0;z-index:34;background:transparent;opacity:0;visibility:hidden;}
+  .menu-overlay.open{visibility:visible;}
+
+  /* check-in toast */
+  .toast{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(15,18,22,.42);opacity:0;visibility:hidden;transition:.22s;backdrop-filter:blur(2px);}
+  .toast.open{opacity:1;visibility:visible;}
+  .toast-card{background:#fff;border-radius:22px;padding:30px 28px;width:248px;text-align:center;transform:translateY(10px) scale(.96);transition:.26s;box-shadow:0 24px 60px rgba(0,0,0,.3);}
+  .toast.open .toast-card{transform:none;}
+  .toast-card .ring{width:72px;height:72px;border-radius:50%;background:#e7f6ec;display:grid;place-items:center;margin:0 auto 16px;}
+  .toast-card .ring svg{animation:pop .4s ease;}
+  @keyframes pop{0%{transform:scale(0);}60%{transform:scale(1.15);}100%{transform:scale(1);}}
+  .toast-card h3{font-size:18px;font-weight:800;}
+  .toast-card p{color:var(--muted);font-size:13.5px;margin-top:7px;line-height:1.5;}
+
+  /* ---------- shared sub-screen header ---------- */
+  .subhead{flex-shrink:0;display:flex;align-items:center;gap:6px;padding:4px 14px 14px;border-bottom:1px solid var(--line);}
+  .back{width:40px;height:40px;border-radius:11px;border:0;background:var(--bg-soft);display:grid;place-items:center;cursor:pointer;color:var(--ink);flex-shrink:0;}
+  .subhead .ttl{flex:1;}
+  .subhead .ttl b{font-size:17px;font-weight:800;display:block;letter-spacing:-.01em;}
+  .subhead .ttl span{font-size:12px;color:var(--checkin);font-weight:700;display:flex;align-items:center;gap:5px;}
+  .subhead .ttl span i{width:7px;height:7px;border-radius:50%;background:var(--checkin);}
+
+  /* ---------- Chat ---------- */
+  #screen-chat{background:#f3f4f6;}
+  .chat-body{flex:1;overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:11px;}
+  .chat-body::-webkit-scrollbar{display:none;}
+  .daystamp{align-self:center;background:#e3e5e9;color:#6b7078;font-size:11px;font-weight:700;padding:4px 12px;border-radius:999px;margin:2px 0;}
+  .bubble{max-width:78%;padding:11px 14px;border-radius:18px;font-size:14.5px;line-height:1.45;font-weight:500;position:relative;}
+  .bubble .t{display:block;font-size:10.5px;margin-top:5px;opacity:.6;font-weight:600;}
+  .in{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 2px 6px rgba(20,24,33,.05);}
+  .in .nm{display:block;font-size:11px;font-weight:800;color:var(--brand-orange-deep);margin-bottom:3px;}
+  .out{align-self:flex-end;background:linear-gradient(135deg,#34a861,var(--checkin-deep));color:#fff;border-bottom-right-radius:6px;}
+  .chat-input{flex-shrink:0;display:flex;align-items:center;gap:9px;padding:11px 14px 16px;background:#fff;border-top:1px solid var(--line);}
+  .chat-input .box{flex:1;height:44px;background:var(--bg-soft);border-radius:22px;display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:14.5px;}
+  .chat-input .send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--brand-orange),var(--brand-orange-deep));display:grid;place-items:center;cursor:pointer;flex-shrink:0;}
+
+  /* ---------- Profile ---------- */
+  #screen-profile{background:#f3f4f6;}
+  .prof-body{flex:1;overflow-y:auto;}
+  .prof-body::-webkit-scrollbar{display:none;}
+  .prof-hero{background:linear-gradient(160deg,#2a2c31,#1d1f24);padding:24px 22px 30px;color:#fff;text-align:center;}
+  .avatar{width:86px;height:86px;border-radius:50%;background:linear-gradient(140deg,var(--brand-orange),var(--brand-orange-deep));display:grid;place-items:center;font-size:31px;font-weight:800;margin:0 auto 14px;box-shadow:0 8px 22px rgba(224,137,42,.4);border:3px solid rgba(255,255,255,.15);}
+  .prof-hero h2{font-size:21px;font-weight:800;}
+  .prof-hero .role{color:var(--brand-yellow);font-size:13.5px;font-weight:700;margin-top:3px;}
+  .prof-hero .idchip{display:inline-flex;align-items:center;gap:7px;margin-top:13px;background:rgba(255,255,255,.1);padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.05em;}
+  .prof-status{display:flex;align-items:center;justify-content:center;gap:8px;margin:-15px 20px 0;background:#e7f6ec;color:var(--checkin-deep);font-weight:700;font-size:13.5px;padding:13px;border-radius:14px;box-shadow:0 8px 22px rgba(31,126,67,.14);position:relative;}
+  .prof-status i{width:9px;height:9px;border-radius:50%;background:var(--checkin);animation:live 1.8s ease-in-out infinite;}
+  .prof-list{padding:20px;}
+  .prof-list h3{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:6px 4px 10px;}
+  .info{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(20,24,33,.05);}
+  .info .row{display:flex;align-items:center;gap:13px;padding:14px 16px;border-bottom:1px solid var(--line);}
+  .info .row:last-child{border-bottom:0;}
+  .info .row .ic{width:36px;height:36px;border-radius:10px;background:#fff7ee;display:grid;place-items:center;color:var(--brand-orange-deep);flex-shrink:0;}
+  .info .row .lab{font-size:12.5px;color:var(--muted);font-weight:600;}
+  .info .row .val{font-size:15px;color:var(--ink);font-weight:700;margin-top:1px;}
+
+  /* ---------- Settings ---------- */
+  #screen-settings{background:#f3f4f6;}
+  .set-body{flex:1;overflow-y:auto;padding:18px 18px 30px;}
+  .set-body::-webkit-scrollbar{display:none;}
+  .set-group{margin-bottom:22px;}
+  .set-group h3{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 4px 10px;}
+  .set-list{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(20,24,33,.05);}
+  .set-row{display:flex;align-items:center;gap:13px;padding:14px 16px;border-bottom:1px solid var(--line);}
+  .set-row:last-child{border-bottom:0;}
+  .set-row .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;color:#fff;}
+  .set-row .nm{flex:1;font-size:15px;font-weight:600;}
+  .set-row .nm small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;}
+  .set-row .chev{color:#c2c6cd;}
+  .set-row .va{color:var(--muted);font-size:14px;font-weight:600;}
+  .toggle{width:48px;height:29px;border-radius:999px;background:#d4d7dd;position:relative;cursor:pointer;flex-shrink:0;transition:.2s;border:0;}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s;}
+  .toggle.on{background:var(--checkin);}
+  .toggle.on::after{left:22px;}
+  .signout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px;border-radius:14px;background:#fdeceb;color:var(--sos-deep);font-weight:800;font-size:15px;cursor:pointer;border:1px solid #f6cfcc;}
+  .ver{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;}
+
+  /* ---------- SOS ---------- */
+  #screen-sos{background:radial-gradient(120% 90% at 50% 0%,#ef4a3e 0%,#c52d24 55%,#9b1f18 100%);color:#fff;align-items:center;justify-content:center;}
+  .sos-inner{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 32px;text-align:center;width:100%;}
+  .sos-pulse{position:relative;width:130px;height:130px;display:grid;place-items:center;margin-bottom:30px;}
+  .sos-pulse .wave{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.5);animation:sosw 2s ease-out infinite;}
+  .sos-pulse .wave:nth-child(2){animation-delay:.66s;}
+  .sos-pulse .wave:nth-child(3){animation-delay:1.33s;}
+  @keyframes sosw{0%{transform:scale(.5);opacity:.9;}100%{transform:scale(1.5);opacity:0;}}
+  .sos-pulse .core{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--sos);z-index:2;box-shadow:0 0 40px rgba(255,255,255,.45);}
+  .sos-state h2{font-size:27px;font-weight:800;letter-spacing:.01em;}
+  .sos-state p{color:rgba(255,255,255,.85);font-size:14.5px;line-height:1.55;margin-top:11px;max-width:280px;}
+  .sos-meta{margin-top:26px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:15px;padding:15px 18px;width:100%;max-width:300px;text-align:left;}
+  .sos-meta .m{display:flex;align-items:center;gap:11px;padding:7px 0;font-size:13.5px;font-weight:600;}
+  .sos-meta .m svg{opacity:.85;flex-shrink:0;}
+  .sos-meta .m span{opacity:.78;}
+  .sos-actions{position:absolute;bottom:30px;left:28px;right:28px;display:flex;flex-direction:column;gap:11px;}
+  .sos-call{height:54px;border-radius:15px;border:0;background:#fff;color:var(--sos-deep);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;font-family:var(--font);}
+  .sos-cancel{height:52px;border-radius:15px;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:var(--font);}
+  .hide{display:none!important;}
+
+  .spinner{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,0,0,.18);border-top-color:var(--sos);animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .credit{margin-top:42px;color:var(--muted);font-size:12.5px;text-align:center;}
+</style>
+</head>
+<body>
+
+  <header class="site-head">
+    <span class="kicker"><span class="dot"></span> Interactive Prototype</span>
+    <h1>TKGM Field Safety</h1>
+    <p>A worker tracking &amp; emergency check-in app for field teams operating in the Gambela border region. Tap through the live flow below, or jump to any screen.</p>
+  </header>
+
+  <div class="stage">
+
+    <!-- ============ FLOW NAV ============ -->
+    <aside class="side">
+      <div class="flow-card">
+        <h2>App Flow</h2>
+        <button class="nav-pill" data-target="splash"  onclick="show('splash')"><span class="idx">1</span><span>Splash<span class="sub">Launch screen</span></span></button>
+        <button class="nav-pill" data-target="login"   onclick="show('login')"><span class="idx">2</span><span>Sign In<span class="sub">Worker ID + PIN</span></span></button>
+        <button class="nav-pill on" data-target="home" onclick="show('home')"><span class="idx">3</span><span>Map Home<span class="sub">Live tracking</span></span></button>
+        <button class="nav-pill" data-target="chat"     onclick="show('chat')"><span class="idx">4</span><span>Chat<span class="sub">Operations center</span></span></button>
+        <button class="nav-pill" data-target="profile"  onclick="show('profile')"><span class="idx">5</span><span>Profile<span class="sub">Worker details</span></span></button>
+        <button class="nav-pill" data-target="settings" onclick="show('settings')"><span class="idx">6</span><span>Settings<span class="sub">Tracking &amp; account</span></span></button>
+        <button class="nav-pill" data-target="sos"      onclick="triggerSOS()"><span class="idx">!</span><span>SOS Alert<span class="sub">Emergency flow</span></span></button>
+        <div class="flow-hint">💡 Inside the phone, the menu (⋮), <b>SOS</b> and <b>Check-in</b> buttons are all live — try them.</div>
+      </div>
+    </aside>
+
+    <!-- ============ PHONE ============ -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="bezel">
+          <div class="island"></div>
+
+          <!-- ===== SPLASH ===== -->
+          <section class="screen" id="screen-splash">
+            <div class="splash-inner">
+              <div class="splash-logo">
+                <svg width="146" height="58" viewBox="0 0 146 58" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#FBC04B"/><stop offset="1" stop-color="#E0892A"/></linearGradient></defs>
+                  <path d="M6 40 L30 8 L42 24 L52 12 L72 40 Z" fill="url(#mg)"/>
+                  <path d="M30 8 L24 22 L36 22 Z" fill="#fff" opacity=".55"/>
+                  <path d="M52 12 L46 23 L58 23 Z" fill="#fff" opacity=".4"/>
+                  <text x="80" y="26" font-family="Arial" font-weight="800" font-size="22" fill="#fff">TKGM</text>
+                  <text x="6" y="52" font-family="Arial" font-weight="700" font-size="7.5" letter-spacing="1.2" fill="#F2A03C">FIELD SAFETY</text>
+                </svg>
+              </div>
+              <h2>Stay tracked. Stay safe.</h2>
+              <p>Field operations · Gambela region</p>
+              <div class="splash-load"><i></i></div>
+            </div>
+            <div class="splash-foot">Thihla Guten Brad Thazri S.C</div>
+          </section>
+
+          <!-- ===== LOGIN ===== -->
+          <section class="screen" id="screen-login">
+            <div class="statusbar"><div class="sb-left">9:41</div><div class="sb-right">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#16181D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#16181D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#16181D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#16181D" opacity=".35"/></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#16181D"/><path d="M8.5 6c1.3 0 2.5.5 3.4 1.3l1.3-1.4C12 4.8 10.3 4 8.5 4S5 4.8 3.8 5.9l1.3 1.4C6 6.5 7.2 6 8.5 6z" fill="#16181D"/><circle cx="8.5" cy="9.8" r="1.7" fill="#16181D"/></svg>
+              <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#16181D" stroke-opacity=".4"/><rect x="23" y="4" width="2" height="4" rx="1" fill="#16181D" opacity=".4"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#16181D"/></svg>
+            </div></div>
+            <div class="login-body">
+              <div class="login-logo">
+                <svg width="130" height="44" viewBox="0 0 132 44" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="mg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBC04B"/><stop offset="1" stop-color="#E0892A"/></linearGradient></defs>
+                  <path d="M4 34 L24 6 L34 20 L43 9 L60 34 Z" fill="url(#mg2)"/>
+                  <path d="M24 6 L19 18 L29 18 Z" fill="#fff" opacity=".5"/>
+                  <text x="66" y="24" font-family="Arial" font-weight="800" font-size="20" fill="#16181D">TKGM</text>
+                  <text x="66" y="36" font-family="Arial" font-weight="700" font-size="7" letter-spacing=".8" fill="#E0892A">FIELD SAFETY</text>
+                </svg>
+              </div>
+              <div class="login-head"><h2>Welcome back</h2><p>Sign in to start tracking and stay connected to Operations.</p></div>
+              <div class="field"><label>Worker ID</label>
+                <div class="input">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+                  <input type="text" value="TKGM-2471" />
+                </div></div>
+              <div class="field"><label>PIN</label>
+                <div class="input">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                  <input type="password" value="123456" />
+                </div></div>
+              <div class="login-row">
+                <span class="check"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></i> Remember device</span>
+                <a href="javascript:void(0)">Forgot PIN?</a>
+              </div>
+              <button class="btn btn-primary" onclick="show('home')">Sign In
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <div class="login-emerg" onclick="triggerSOS()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                Emergency access — send SOS
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== HOME / MAP ===== -->
+          <section class="screen active" id="screen-home">
+            <div class="map">
+              <svg viewBox="0 0 392 812" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <rect width="392" height="812" fill="#cfe0bb"/>
+                <!-- terrain patches -->
+                <path d="M0 0 H392 V250 Q300 270 200 240 Q90 210 0 250 Z" fill="#dfe9cd"/>
+                <path d="M0 250 Q90 210 200 240 Q300 270 392 250 V470 Q280 500 150 470 Q60 450 0 480 Z" fill="#c6dab0"/>
+                <path d="M250 120 Q330 160 392 150 V340 Q330 320 270 280 Q240 200 250 120 Z" fill="#bcd3a3"/>
+                <ellipse cx="70" cy="120" rx="120" ry="80" fill="#e6dcc4" opacity=".8"/>
+                <ellipse cx="40" cy="650" rx="110" ry="100" fill="#dfe9cd" opacity=".7"/>
+                <!-- water -->
+                <path d="M150 60 Q175 180 145 300 Q120 410 165 520 Q200 620 170 720" fill="none" stroke="#a9c8e8" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+                <ellipse cx="330" cy="430" rx="34" ry="22" fill="#a9c8e8"/>
+                <ellipse cx="355" cy="600" rx="20" ry="14" fill="#a9c8e8"/>
+                <!-- roads -->
+                <path d="M-10 360 Q120 330 196 372 Q280 415 410 380" fill="none" stroke="#fff" stroke-width="6"/>
+                <path d="M-10 360 Q120 330 196 372 Q280 415 410 380" fill="none" stroke="#f2a03c" stroke-width="2.5"/>
+                <path d="M196 372 Q210 480 250 560 Q280 620 300 720" fill="none" stroke="#fff" stroke-width="5"/>
+                <path d="M196 372 Q210 480 250 560 Q280 620 300 720" fill="none" stroke="#e9c98f" stroke-width="2"/>
+                <!-- borders (dashed) -->
+                <path d="M120 0 Q160 130 130 250 Q105 350 150 470 Q190 580 150 812" fill="none" stroke="#9aa0a6" stroke-width="1.6" stroke-dasharray="3 5" opacity=".7"/>
+                <path d="M150 470 Q260 500 392 460" fill="none" stroke="#9aa0a6" stroke-width="1.6" stroke-dasharray="3 5" opacity=".7"/>
+                <!-- country labels -->
+                <text x="40" y="200" font-family="Arial" font-weight="800" font-size="19" fill="#5b6066" letter-spacing="1.5">SUDAN</text>
+                <text x="232" y="300" font-family="Arial" font-weight="800" font-size="19" fill="#5b6066" letter-spacing="1.5">ETHIOPIA</text>
+                <text x="36" y="560" font-family="Arial" font-weight="800" font-size="18" fill="#5b6066" letter-spacing="1.2">SOUTH</text>
+                <text x="36" y="582" font-family="Arial" font-weight="800" font-size="18" fill="#5b6066" letter-spacing="1.2">SUDAN</text>
+                <!-- towns -->
+                <circle cx="248" cy="500" r="3.4" fill="#5b6066"/>
+                <text x="256" y="504" font-family="Arial" font-weight="600" font-size="12" fill="#3a3f47">Dembidolo</text>
+                <text x="174" y="406" font-family="Arial" font-weight="700" font-size="12.5" fill="#16181D">Gambela</text>
+                <!-- scale bar -->
+                <g transform="translate(316,762)"><rect x="0" y="0" width="52" height="4" rx="1" fill="#5b6066"/><text x="0" y="-5" font-family="Arial" font-size="10" font-weight="600" fill="#5b6066">1 km</text></g>
+              </svg>
+            </div>
+
+            <!-- accuracy circle + pin -->
+            <div class="pin"><div class="acc"></div>
+              <svg width="36" height="48" viewBox="0 0 36 48"><path d="M18 0C8 0 0 8 0 18c0 13 18 30 18 30s18-17 18-30C36 8 28 0 18 0z" fill="#E2362C"/><circle cx="18" cy="18" r="7" fill="#fff"/></svg>
+            </div>
+
+            <!-- status bar (light over map) -->
+            <div class="statusbar"><div class="sb-left">9:41
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#16181D" style="margin-left:2px"><path d="M3 11l18-8-8 18-2-7-8-3z"/></svg></div>
+              <div class="sb-right">
+                <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#16181D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#16181D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#16181D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#16181D"/></svg>
+                <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#16181D"/><path d="M8.5 6c1.3 0 2.5.5 3.4 1.3l1.3-1.4C12 4.8 10.3 4 8.5 4S5 4.8 3.8 5.9l1.3 1.4C6 6.5 7.2 6 8.5 6z" fill="#16181D"/><circle cx="8.5" cy="9.8" r="1.7" fill="#16181D"/></svg>
+                <span style="font-size:13px;font-weight:700">50%</span>
+                <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#16181D" stroke-opacity=".4"/><rect x="23" y="4" width="2" height="4" rx="1" fill="#16181D" opacity=".4"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#16181D"/></svg>
+              </div></div>
+
+            <!-- top bar -->
+            <div class="home-top">
+              <div class="top-logo">
+                <svg width="86" height="30" viewBox="0 0 132 44" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="mg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBC04B"/><stop offset="1" stop-color="#E0892A"/></linearGradient></defs>
+                  <path d="M4 34 L24 6 L34 20 L43 9 L60 34 Z" fill="url(#mg3)"/>
+                  <path d="M24 6 L19 18 L29 18 Z" fill="#fff" opacity=".5"/>
+                  <text x="66" y="24" font-family="Arial" font-weight="800" font-size="20" fill="#16181D">TKGM</text>
+                  <text x="66" y="36" font-family="Arial" font-weight="700" font-size="7" letter-spacing=".8" fill="#E0892A">FIELD SAFETY</text>
+                </svg>
+              </div>
+              <button class="kebab" onclick="toggleMenu(event)"><span></span><span></span><span></span></button>
+            </div>
+
+            <!-- dropdown menu -->
+            <div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+            <div class="menu" id="menu">
+              <button onclick="show('chat')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z"/></svg> Chat</button>
+              <button onclick="show('profile')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> Profile</button>
+              <button onclick="show('settings')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9 2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5 2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.5 2.9 2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.5 1z"/></svg> Settings</button>
+            </div>
+
+            <!-- bottom sheet -->
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="track">
+                <span class="live"></span>
+                <div><b>Tracking: active</b><div class="tx2" id="checkinTime">Last check-in: 15 min ago</div></div>
+              </div>
+              <div class="actions">
+                <button class="action a-sos" onclick="triggerSOS()">
+                  <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="#fff"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></span>
+                  <b>SOS</b>
+                </button>
+                <button class="action a-checkin" onclick="checkIn()">
+                  <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg></span>
+                  <b>CHECK-IN</b><small>Send current location</small>
+                </button>
+              </div>
+            </div>
+
+            <!-- check-in toast -->
+            <div class="toast" id="checkinToast">
+              <div class="toast-card">
+                <div class="ring"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2E9E57" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div>
+                <h3>Location sent</h3>
+                <p>Operations Center has your current position. Stay safe out there.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== CHAT ===== -->
+          <section class="screen" id="screen-chat">
+            <div class="statusbar"><div class="sb-left">9:41</div><div class="sb-right">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#16181D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#16181D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#16181D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#16181D"/></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#16181D"/><path d="M8.5 6c1.3 0 2.5.5 3.4 1.3l1.3-1.4C12 4.8 10.3 4 8.5 4S5 4.8 3.8 5.9l1.3 1.4C6 6.5 7.2 6 8.5 6z" fill="#16181D"/><circle cx="8.5" cy="9.8" r="1.7" fill="#16181D"/></svg>
+              <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#16181D" stroke-opacity=".4"/><rect x="23" y="4" width="2" height="4" rx="1" fill="#16181D" opacity=".4"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#16181D"/></svg>
+            </div></div>
+            <div class="subhead">
+              <button class="back" onclick="show('home')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div class="ttl"><b>Operations Center</b><span><i></i> Dispatch online</span></div>
+              <button class="back" onclick="triggerSOS()" style="background:#fdeceb;color:#B92920"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></button>
+            </div>
+            <div class="chat-body">
+              <div class="daystamp">Today</div>
+              <div class="bubble in"><span class="nm">Dispatch · Operations</span>Good morning team. Convoy departs Gambela base at 10:00.<span class="t">08:12</span></div>
+              <div class="bubble in"><span class="nm">Dispatch · Operations</span>Please confirm your status before departure.<span class="t">08:13</span></div>
+              <div class="bubble out">Copy. On site, all good. ✅<span class="t">08:15</span></div>
+              <div class="bubble in"><span class="nm">Dispatch · Operations</span>Roger. Road to Dembidolo reported clear as of 08:30.<span class="t">08:31</span></div>
+              <div class="bubble out">Understood. Will check in at the next waypoint.<span class="t">08:33</span></div>
+              <div class="bubble in"><span class="nm">Dispatch · Operations</span>👍 Keep your tracker on. Reach out anytime.<span class="t">08:34</span></div>
+            </div>
+            <div class="chat-input">
+              <div class="box">Message Operations…</div>
+              <button class="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+            </div>
+          </section>
+
+          <!-- ===== PROFILE ===== -->
+          <section class="screen" id="screen-profile">
+            <div class="statusbar light"><div class="sb-left">9:41</div><div class="sb-right">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#fff"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#fff"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#fff"/><circle cx="8.5" cy="9.8" r="1.7" fill="#fff"/></svg>
+              <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#fff"/></svg>
+            </div></div>
+            <div class="subhead" style="position:absolute;z-index:5;border:0;background:transparent">
+              <button class="back" onclick="show('home')" style="background:rgba(255,255,255,.18);color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+            </div>
+            <div class="prof-body">
+              <div class="prof-hero">
+                <div class="avatar">DO</div>
+                <h2>Daniel Okello</h2>
+                <div class="role">Field Officer · Convoy 4</div>
+                <div class="idchip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FBC04B" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg> ID · TKGM-2471</div>
+              </div>
+              <div class="prof-status"><i></i> Tracking active · Last sync 15 min ago</div>
+              <div class="prof-list">
+                <h3>Assignment</h3>
+                <div class="info">
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div><div class="lab">Region</div><div class="val">Gambela, Ethiopia</div></div></div>
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6"/><path d="M22 20c0-2.6-1.5-4.4-4-5.1"/></svg></div><div><div class="lab">Team</div><div class="val">Logistics Convoy 4</div></div></div>
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div><div><div class="lab">Shift</div><div class="val">06:00 – 18:00 (Active)</div></div></div>
+                </div>
+                <h3 style="margin-top:20px">Emergency Info</h3>
+                <div class="info">
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div><div><div class="lab">Emergency contact</div><div class="val">Operations · +251 922 000 411</div></div></div>
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2s7 7.6 7 12a7 7 0 0 1-14 0c0-4.4 7-12 7-12z"/></svg></div><div><div class="lab">Blood type</div><div class="val">O+</div></div></div>
+                  <div class="row"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div><div><div class="lab">Device</div><div class="val">TKGM Tracker · 84% battery</div></div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== SETTINGS ===== -->
+          <section class="screen" id="screen-settings">
+            <div class="statusbar"><div class="sb-left">9:41</div><div class="sb-right">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#16181D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#16181D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#16181D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#16181D"/></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#16181D"/><circle cx="8.5" cy="9.8" r="1.7" fill="#16181D"/></svg>
+              <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#16181D" stroke-opacity=".4"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#16181D"/></svg>
+            </div></div>
+            <div class="subhead">
+              <button class="back" onclick="show('home')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div class="ttl"><b>Settings</b></div>
+            </div>
+            <div class="set-body">
+              <div class="set-group">
+                <h3>Tracking</h3>
+                <div class="set-list">
+                  <div class="set-row"><div class="ic" style="background:#2E9E57"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div class="nm">Live location tracking<small>Share position with Operations</small></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                  <div class="set-row"><div class="ic" style="background:#3a82e6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg></div><div class="nm">Background updates<small>Track even when app is closed</small></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                  <div class="set-row"><div class="ic" style="background:#F2A03C"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="nm">Auto check-in reminders<small>Every 30 minutes</small></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                  <div class="set-row"><div class="ic" style="background:#7b61d6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg></div><div class="nm">Offline maps<small>Gambela region · 42 MB</small></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+                </div>
+              </div>
+              <div class="set-group">
+                <h3>Notifications</h3>
+                <div class="set-list">
+                  <div class="set-row"><div class="ic" style="background:#E23B30"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><div class="nm">Push notifications</div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                  <div class="set-row"><div class="ic" style="background:#2E9E57"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z"/></svg></div><div class="nm">Operations messages</div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                </div>
+              </div>
+              <div class="set-group">
+                <h3>Account</h3>
+                <div class="set-list">
+                  <div class="set-row"><div class="ic" style="background:#5b6066"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div><div class="nm">Worker profile</div><span class="va">TKGM-2471</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></span></div>
+                  <div class="set-row"><div class="ic" style="background:#3a82e6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/><circle cx="12" cy="12" r="10"/></svg></div><div class="nm">Language</div><span class="va">English</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></span></div>
+                  <div class="set-row"><div class="ic" style="background:#F2A03C"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div class="nm">About TKGM Safety</div><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></span></div>
+                </div>
+              </div>
+              <div class="signout" onclick="show('login')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Sign out</div>
+              <div class="ver">TKGM Field Safety · v2.4.1</div>
+            </div>
+          </section>
+
+          <!-- ===== SOS ===== -->
+          <section class="screen" id="screen-sos">
+            <div class="statusbar light"><div class="sb-left">9:41</div><div class="sb-right">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#fff"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#fff"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.4l1.3-1.4C14.1 1.6 11.4.5 8.5.5S2.9 1.6.5 3.5l1.3 1.4C3.4 3.4 6.1 2.5 8.5 2.5z" fill="#fff"/><circle cx="8.5" cy="9.8" r="1.7" fill="#fff"/></svg>
+              <svg width="26" height="12" viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="3" y="3" width="10" height="6" rx="1.3" fill="#fff"/></svg>
+            </div></div>
+
+            <!-- sending state -->
+            <div class="sos-inner" id="sosSending">
+              <div class="spinner" style="border-color:rgba(255,255,255,.25);border-top-color:#fff;width:54px;height:54px;border-width:5px;margin-bottom:28px"></div>
+              <h2>Sending SOS…</h2>
+              <p>Alerting Operations Center and sharing your live location.</p>
+            </div>
+
+            <!-- sent state -->
+            <div class="sos-inner hide" id="sosSent">
+              <div class="sos-pulse">
+                <span class="wave"></span><span class="wave"></span><span class="wave"></span>
+                <div class="core"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#E23B30" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg></div>
+              </div>
+              <div class="sos-state">
+                <h2>SOS SENT</h2>
+                <p>Your alert and live location have been shared with Operations Center. Stay where you are — help is on the way.</p>
+              </div>
+              <div class="sos-meta">
+                <div class="m"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Gambela, Ethiopia · 8.25°N, 34.58°E</div>
+                <div class="m"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Alert sent <span>· just now</span></div>
+                <div class="m"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Operations acknowledged <span>· receiving</span></div>
+              </div>
+              <div class="sos-actions">
+                <button class="sos-call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg> Call Operations</button>
+                <button class="sos-cancel" onclick="show('home')">I'm safe — Cancel alert</button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+      <div class="credit">Tap the map screen's <b>menu</b>, <b>SOS</b>, or <b>Check-in</b> to explore the live flow.</div>
+    </div>
+  </div>
+
+<script>
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    var el=document.getElementById('screen-'+id);
+    if(el) el.classList.add('active');
+    document.querySelectorAll('.nav-pill').forEach(p=>p.classList.toggle('on', p.dataset.target===id));
+    closeMenu();
+  }
+
+  /* dropdown menu */
+  function toggleMenu(e){ e.stopPropagation();
+    document.getElementById('menu').classList.toggle('open');
+    document.getElementById('menuOverlay').classList.toggle('open');
+  }
+  function closeMenu(){
+    var m=document.getElementById('menu'); if(m) m.classList.remove('open');
+    var o=document.getElementById('menuOverlay'); if(o) o.classList.remove('open');
+  }
+
+  /* check-in flow */
+  function checkIn(){
+    var t=document.getElementById('checkinToast'); t.classList.add('open');
+    setTimeout(function(){
+      t.classList.remove('open');
+      document.getElementById('checkinTime').textContent='Last check-in: just now';
+    },1900);
+  }
+
+  /* SOS flow */
+  function triggerSOS(){
+    show('sos');
+    document.getElementById('sosSending').classList.remove('hide');
+    document.getElementById('sosSent').classList.add('hide');
+    setTimeout(function(){
+      document.getElementById('sosSending').classList.add('hide');
+      document.getElementById('sosSent').classList.remove('hide');
+    },2100);
+  }
+
+  /* splash auto-advance to login (only first load) */
+  show('home');
+  setTimeout(function(){
+    if(document.getElementById('screen-splash')){
+      // start on splash for the full intro, then advance
+    }
+  },10);
+</script>
+</body>
+</html>
